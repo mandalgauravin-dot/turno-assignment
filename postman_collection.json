@@ -1,0 +1,215 @@
+{
+  "info": {
+    "name": "Turno Motors - Vehicle Store API",
+    "description": "API collection for the Turno Multi-Brand Vehicle Store",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:5000"
+    },
+    {
+      "key": "admin_token",
+      "value": "turno-admin-secret-2024"
+    },
+    {
+      "key": "vehicle_id",
+      "value": ""
+    },
+    {
+      "key": "bookmark_id",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/health"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Vehicles",
+      "item": [
+        {
+          "name": "Get All Vehicles",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/vehicles",
+              "host": ["{{base_url}}"],
+              "path": ["api", "vehicles"]
+            }
+          }
+        },
+        {
+          "name": "Get Vehicles - Filter by Brand",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/vehicles?brand=Toyota",
+              "host": ["{{base_url}}"],
+              "path": ["api", "vehicles"],
+              "query": [
+                { "key": "brand", "value": "Toyota" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Vehicles - Filter by Fuel Type",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/vehicles?fuel_type=Electric",
+              "host": ["{{base_url}}"],
+              "path": ["api", "vehicles"],
+              "query": [
+                { "key": "fuel_type", "value": "Electric" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Vehicles - Filter by Price Range",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/vehicles?min_price=1000000&max_price=3000000",
+              "host": ["{{base_url}}"],
+              "path": ["api", "vehicles"],
+              "query": [
+                { "key": "min_price", "value": "1000000" },
+                { "key": "max_price", "value": "3000000" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Vehicles - Search",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/vehicles?search=SUV",
+              "host": ["{{base_url}}"],
+              "path": ["api", "vehicles"],
+              "query": [
+                { "key": "search", "value": "SUV" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Vehicles - Pagination",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/vehicles?page=1&limit=5",
+              "host": ["{{base_url}}"],
+              "path": ["api", "vehicles"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "5" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Vehicle by ID",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/vehicles/{{vehicle_id}}"
+          }
+        },
+        {
+          "name": "Get Vehicle Summary",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/vehicles/summary"
+          }
+        },
+        {
+          "name": "Add Vehicle (Admin)",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/vehicles",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "x-admin-token", "value": "{{admin_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"brand\": \"Kia\",\n  \"name\": \"Seltos\",\n  \"price\": 1500000,\n  \"fuel_type\": \"Petrol\",\n  \"description\": \"A popular compact SUV with modern features\",\n  \"image_url\": \"https://images.unsplash.com/photo-1619767886558-efdc259cde1a?w=800\",\n  \"horsepower\": 115,\n  \"mileage\": \"16.5 km/l\",\n  \"transmission\": \"Automatic\",\n  \"seating_capacity\": 5,\n  \"year\": 2024,\n  \"color\": \"Gravity Grey\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Bookmarks",
+      "item": [
+        {
+          "name": "Get All Bookmarks",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/bookmarks"
+          }
+        },
+        {
+          "name": "Add Bookmark",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/bookmarks",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vehicle_id\": \"{{vehicle_id}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Delete Bookmark",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/api/bookmarks/{{bookmark_id}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Bookings",
+      "item": [
+        {
+          "name": "Get All Bookings",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/bookings"
+          }
+        },
+        {
+          "name": "Create Booking",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/bookings",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vehicle_id\": \"{{vehicle_id}}\",\n  \"customer_name\": \"John Doe\",\n  \"customer_email\": \"john@example.com\",\n  \"customer_phone\": \"9876543210\"\n}"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
