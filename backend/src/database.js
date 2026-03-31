@@ -1,62 +1,67 @@
-const Database = require('better-sqlite3');
-const path = require('path');
+const { Pool } = require('pg');
 
-const dbPath = path.join(__dirname, '..', 'data', 'store.db');
+const isProduction = process.env.DATABASE_URL && process.env.DATABASE_URL.includes('neon');
 
-const fs = require('fs');
-const dataDir = path.join(__dirname, '..', 'data');
-if (!fs.existsSync(dataDir)) {
-  fs.mkdirSync(dataDir, { recursive: true });
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL || 'postgresql://localhost:5432/turno_vehicles',
+  ssl: isProduction ? { rejectUnauthorized: false } : false,
+});
+
+async function initDatabase() {
+  const client = await pool.connect();
+  try {
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS vehicles (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        brand VARCHAR(100) NOT NULL,
+        name VARCHAR(200) NOT NULL,
+        price NUMERIC(12,2) NOT NULL,
+        fuel_type VARCHAR(20) NOT NULL CHECK(fuel_type IN ('Petrol', 'Diesel', 'Electric', 'Hybrid')),
+        image_url TEXT NOT NULL DEFAULT '',
+        thumbnail_url TEXT NOT NULL DEFAULT '',
+        description TEXT NOT NULL DEFAULT '',
+        horsepower INTEGER DEFAULT 0,
+        mileage VARCHAR(50) DEFAULT '',
+        transmission VARCHAR(20) DEFAULT 'Manual',
+        seating_capacity INTEGER DEFAULT 5,
+        year INTEGER DEFAULT 2024,
+        color VARCHAR(100) DEFAULT '',
+        created_at TIMESTAMPTZ DEFAULT NOW(),
+        updated_at TIMESTAMPTZ DEFAULT NOW()
+      )
+    `);
+
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS bookmarks (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        vehicle_id UUID NOT NULL REFERENCES vehicles(id) ON DELETE CASCADE,
+        created_at TIMESTAMPTZ DEFAULT NOW(),
+        UNIQUE(vehicle_id)
+      )
+    `);
+
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS bookings (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        vehicle_id UUID NOT NULL REFERENCES vehicles(id) ON DELETE CASCADE,
+        customer_name VARCHAR(200) NOT NULL,
+        customer_email VARCHAR(200) NOT NULL,
+        customer_phone VARCHAR(20) NOT NULL,
+        booking_date TIMESTAMPTZ DEFAULT NOW(),
+        status VARCHAR(20) DEFAULT 'confirmed' CHECK(status IN ('confirmed', 'cancelled', 'completed'))
+      )
+    `);
+
+    await client.query('CREATE INDEX IF NOT EXISTS idx_vehicles_brand ON vehicles(brand)');
+    await client.query('CREATE INDEX IF NOT EXISTS idx_vehicles_fuel ON vehicles(fuel_type)');
+    await client.query('CREATE INDEX IF NOT EXISTS idx_vehicles_price ON vehicles(price)');
+    await client.query('CREATE INDEX IF NOT EXISTS idx_bookmarks_vehicle ON bookmarks(vehicle_id)');
+    await client.query('CREATE INDEX IF NOT EXISTS idx_bookings_vehicle ON bookings(vehicle_id)');
+
+    console.log('Database tables initialized');
+  } finally {
+    client.release();
+  }
 }
 
-const db = new Database(dbPath);
-
-db.pragma('journal_mode = WAL');
-db.pragma('foreign_keys = ON');
-
-db.exec(`
-  CREATE TABLE IF NOT EXISTS vehicles (
-    id TEXT PRIMARY KEY,
-    brand TEXT NOT NULL,
-    name TEXT NOT NULL,
-    price REAL NOT NULL,
-    fuel_type TEXT NOT NULL CHECK(fuel_type IN ('Petrol', 'Diesel', 'Electric', 'Hybrid')),
-    image_url TEXT NOT NULL DEFAULT '',
-    thumbnail_url TEXT NOT NULL DEFAULT '',
-    description TEXT NOT NULL DEFAULT '',
-    horsepower INTEGER DEFAULT 0,
-    mileage TEXT DEFAULT '',
-    transmission TEXT DEFAULT 'Manual',
-    seating_capacity INTEGER DEFAULT 5,
-    year INTEGER DEFAULT 2024,
-    color TEXT DEFAULT '',
-    created_at TEXT DEFAULT (datetime('now')),
-    updated_at TEXT DEFAULT (datetime('now'))
-  );
-
-  CREATE TABLE IF NOT EXISTS bookmarks (
-    id TEXT PRIMARY KEY,
-    vehicle_id TEXT NOT NULL,
-    created_at TEXT DEFAULT (datetime('now')),
-    FOREIGN KEY (vehicle_id) REFERENCES vehicles(id) ON DELETE CASCADE
-  );
-
-  CREATE TABLE IF NOT EXISTS bookings (
-    id TEXT PRIMARY KEY,
-    vehicle_id TEXT NOT NULL,
-    customer_name TEXT NOT NULL,
-    customer_email TEXT NOT NULL,
-    customer_phone TEXT NOT NULL,
-    booking_date TEXT DEFAULT (datetime('now')),
-    status TEXT DEFAULT 'confirmed' CHECK(status IN ('confirmed', 'cancelled', 'completed')),
-    FOREIGN KEY (vehicle_id) REFERENCES vehicles(id) ON DELETE CASCADE
-  );
-
-  CREATE INDEX IF NOT EXISTS idx_vehicles_brand ON vehicles(brand);
-  CREATE INDEX IF NOT EXISTS idx_vehicles_fuel ON vehicles(fuel_type);
-  CREATE INDEX IF NOT EXISTS idx_vehicles_price ON vehicles(price);
-  CREATE INDEX IF NOT EXISTS idx_bookmarks_vehicle ON bookmarks(vehicle_id);
-  CREATE INDEX IF NOT EXISTS idx_bookings_vehicle ON bookings(vehicle_id);
-`);
-
-module.exports = db;
+module.exports = { pool, initDatabase };

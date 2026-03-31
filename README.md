@@ -8,7 +8,7 @@ A full-stack vehicle store application where customers can explore, filter, book
 |-----------|-------------------------------------|
 | Frontend  | React 18, Vite, TailwindCSS, React Router |
 | Backend   | Node.js, Express.js                 |
-| Database  | SQLite (via better-sqlite3)         |
+| Database  | PostgreSQL 14+                      |
 | Icons     | Lucide React                        |
 
 ## Features
@@ -25,6 +25,7 @@ A full-stack vehicle store application where customers can explore, filter, book
 
 - **Node.js** v18+ (use `nvm use 18` if using nvm)
 - **npm** v8+
+- **PostgreSQL** 14+ (running locally)
 
 ## Setup & Run
 
@@ -35,27 +36,41 @@ git clone <repo-url>
 cd turno-assignment
 ```
 
-### 2. Backend
+### 2. Create the PostgreSQL database
+
+```bash
+psql postgres -c "CREATE DATABASE turno_vehicles;"
+```
+
+### 3. Backend
 
 ```bash
 cd backend
+nvm use 18        # or ensure Node.js v18+ is active
 npm install
 npm run dev
 ```
 
-The backend server starts at **http://localhost:5000**. The database is automatically created and seeded with 20 sample vehicles on first run.
+The backend server starts at **http://localhost:5000**. Tables are automatically created and seeded with 19 sample vehicles on first run.
 
-### 3. Frontend
+The default connection string is `postgresql://localhost:5432/turno_vehicles`. To customize, edit `backend/.env`:
+
+```
+DATABASE_URL=postgresql://user:password@localhost:5432/turno_vehicles
+```
+
+### 4. Frontend
 
 ```bash
 cd frontend
+nvm use 18        # or ensure Node.js v18+ is active
 npm install
 npm run dev
 ```
 
 The frontend dev server starts at **http://localhost:3000** with API proxy to the backend.
 
-### 4. Open in browser
+### 5. Open in browser
 
 Navigate to **http://localhost:3000**
 
@@ -117,7 +132,7 @@ Pass the token as `x-admin-token` header for API calls, or enter it in the admin
 --           customer_phone, booking_date, status
 ```
 
-Tables are normalized with foreign keys and indexed on frequently queried columns.
+Tables are normalized with foreign keys, UUID primary keys, and indexed on frequently queried columns (brand, fuel_type, price).
 
 ## Sample cURL Commands
 
@@ -169,7 +184,7 @@ curl -X POST http://localhost:5000/api/vehicles \
 turno-assignment/
 ├── backend/
 │   ├── src/
-│   │   ├── database.js       # SQLite setup & schema
+│   │   ├── database.js       # PostgreSQL connection & schema
 │   │   ├── seed.js           # Sample data seeding
 │   │   ├── index.js          # Express server
 │   │   └── routes/

@@ -1,8 +1,8 @@
+require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
-const path = require('path');
-
-require('./seed');
+const { pool, initDatabase } = require('./database');
+const seed = require('./seed');
 
 const vehiclesRouter = require('./routes/vehicles');
 const bookmarksRouter = require('./routes/bookmarks');
@@ -31,6 +31,16 @@ app.use((req, res) => {
   res.status(404).json({ error: 'Route not found' });
 });
 
-app.listen(PORT, () => {
-  console.log(`Server running on http://localhost:${PORT}`);
+async function start() {
+  await initDatabase();
+  await seed(pool);
+
+  app.listen(PORT, () => {
+    console.log(`Server running on http://localhost:${PORT}`);
+  });
+}
+
+start().catch((err) => {
+  console.error('Failed to start server:', err);
+  process.exit(1);
 });
